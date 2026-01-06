@@ -1,0 +1,2393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全功能函数绘图计算器 - LaTeX支持</title>
+    <!-- KaTeX CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <!-- KaTeX JS -->
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a3e 50%, #0d1b2a 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* 左侧面板 */
+        .left-panel {
+            width: 400px;
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            padding: 20px;
+            overflow-y: auto;
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .panel-title {
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #00d4ff, #00ff88);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-align: center;
+        }
+
+        .section-title {
+            font-size: 13px;
+            color: #888;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-title::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, rgba(255,255,255,0.2), transparent);
+        }
+
+        /* 函数输入区 */
+        .function-section {
+            margin-bottom: 20px;
+        }
+
+        .function-list {
+            max-height: 250px;
+            overflow-y: auto;
+        }
+
+        .function-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            margin-bottom: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s;
+        }
+
+        .function-item:hover {
+            border-color: rgba(0, 212, 255, 0.3);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.1);
+        }
+
+        .function-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .color-picker {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            background: none;
+            padding: 0;
+        }
+
+        .color-picker::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+
+        .color-picker::-webkit-color-swatch {
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+        }
+
+        .function-label {
+            color: #888;
+            font-size: 14px;
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+        }
+
+        .visibility-toggle {
+            margin-left: auto;
+            background: none;
+            border: none;
+            color: #888;
+            cursor: pointer;
+            font-size: 18px;
+            padding: 5px;
+            transition: all 0.3s;
+        }
+
+        .visibility-toggle:hover {
+            color: #fff;
+        }
+
+        .visibility-toggle.hidden {
+            opacity: 0.4;
+        }
+
+        .btn-remove {
+            background: rgba(255, 71, 87, 0.3);
+            border: none;
+            color: #ff6b7a;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .btn-remove:hover {
+            background: #ff4757;
+            color: white;
+            transform: scale(1.1);
+        }
+
+        .function-body {
+            padding: 12px;
+        }
+
+        .input-mode-tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+
+        .mode-tab {
+            flex: 1;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            color: #888;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .mode-tab.active {
+            background: rgba(0, 212, 255, 0.2);
+            border-color: #00d4ff;
+            color: #00d4ff;
+        }
+
+        .function-input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: #fff;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .function-input:focus {
+            outline: none;
+            border-color: #00d4ff;
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.2);
+        }
+
+        .latex-preview {
+            margin-top: 10px;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .latex-preview .katex {
+            color: #fff;
+        }
+
+        .btn-add {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #00d4ff, #00b4d8);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-add:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 212, 255, 0.4);
+        }
+
+        /* 坐标范围 */
+        .range-section {
+            margin-bottom: 20px;
+        }
+
+        .range-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .range-input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .range-input-group label {
+            font-size: 11px;
+            color: #666;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+
+        .range-input {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 8px;
+            padding: 10px;
+            color: #fff;
+            font-size: 14px;
+        }
+
+        .range-input:focus {
+            outline: none;
+            border-color: #00d4ff;
+        }
+
+        /* 工具按钮 */
+        .tools-section {
+            margin-bottom: 20px;
+        }
+
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .tool-btn {
+            padding: 12px 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: #ccc;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .tool-btn:hover {
+            background: rgba(0, 212, 255, 0.15);
+            border-color: rgba(0, 212, 255, 0.5);
+            color: #00d4ff;
+        }
+
+        .tool-btn.active {
+            background: rgba(0, 212, 255, 0.2);
+            border-color: #00d4ff;
+            color: #00d4ff;
+        }
+
+        /* 预设函数 */
+        .presets-section {
+            margin-bottom: 20px;
+        }
+
+        .preset-category {
+            margin-bottom: 15px;
+        }
+
+        .preset-category-title {
+            font-size: 11px;
+            color: #666;
+            margin-bottom: 8px;
+            padding-left: 5px;
+        }
+
+        .preset-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .preset-btn {
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            color: #aaa;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+
+        .preset-btn:hover {
+            background: rgba(0, 212, 255, 0.15);
+            border-color: rgba(0, 212, 255, 0.5);
+            color: #00d4ff;
+            transform: scale(1.05);
+        }
+
+        .preset-btn .katex {
+            font-size: 11px;
+        }
+
+        /* LaTeX 符号面板 */
+        .latex-panel {
+            margin-bottom: 20px;
+        }
+
+        .latex-symbols {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 5px;
+        }
+
+        .latex-symbol-btn {
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            color: #fff;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .latex-symbol-btn:hover {
+            background: rgba(0, 212, 255, 0.2);
+            border-color: #00d4ff;
+        }
+
+        /* 积分控制 */
+        .integral-controls {
+            display: none;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: rgba(255, 165, 0, 0.1);
+            border: 1px solid rgba(255, 165, 0, 0.3);
+            border-radius: 12px;
+        }
+
+        .integral-controls.show {
+            display: block;
+        }
+
+        .integral-result {
+            margin-top: 12px;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            font-family: 'Consolas', monospace;
+            text-align: center;
+        }
+
+        /* 计算器 */
+        .calculator-section {
+            margin-bottom: 20px;
+        }
+
+        .calc-display {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 12px;
+        }
+
+        .calc-expression {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 5px;
+            min-height: 20px;
+            word-break: break-all;
+        }
+
+        .calc-result {
+            font-size: 28px;
+            color: #00d4ff;
+            font-family: 'Consolas', monospace;
+            text-align: right;
+        }
+
+        .calc-buttons {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 6px;
+        }
+
+        .calc-btn {
+            padding: 14px 8px;
+            background: rgba(255, 255, 255, 0.08);
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .calc-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: scale(1.05);
+        }
+
+        .calc-btn:active {
+            transform: scale(0.95);
+        }
+
+        .calc-btn.operator {
+            background: rgba(0, 212, 255, 0.25);
+        }
+
+        .calc-btn.function {
+            background: rgba(255, 165, 0, 0.25);
+            font-size: 11px;
+        }
+
+        .calc-btn.equals {
+            background: linear-gradient(135deg, #00d4ff, #00b4d8);
+            font-weight: bold;
+        }
+
+        .calc-btn.clear {
+            background: rgba(255, 71, 87, 0.4);
+        }
+
+        .calc-btn.backspace {
+            background: rgba(255, 165, 0, 0.3);
+        }
+
+        /* 右侧绘图区 */
+        .right-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .canvas-container {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #graphCanvas {
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        /* 坐标信息显示 */
+        .coord-display {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.75);
+            padding: 15px 20px;
+            border-radius: 12px;
+            font-family: 'Consolas', monospace;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .coord-display div {
+            margin: 5px 0;
+            font-size: 13px;
+        }
+
+        .coord-display .label {
+            color: #888;
+        }
+
+        .coord-display .value {
+            color: #00d4ff;
+        }
+
+        /* 函数图例 */
+        .legend {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.75);
+            padding: 15px;
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            max-width: 250px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 8px 0;
+            font-size: 13px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 3px;
+            border-radius: 2px;
+        }
+
+        .legend-item .katex {
+            font-size: 14px;
+        }
+
+        /* 底部信息栏 */
+        .info-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 20px;
+            background: rgba(0, 0, 0, 0.4);
+            font-size: 12px;
+            color: #666;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .info-bar span {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .info-bar .status {
+            color: #00d4ff;
+        }
+
+        /* 分析结果面板 */
+        .analysis-panel {
+            position: absolute;
+            bottom: 60px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 15px;
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            max-width: 300px;
+            max-height: 200px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .analysis-panel.show {
+            display: block;
+        }
+
+        .analysis-title {
+            font-size: 14px;
+            color: #00d4ff;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .analysis-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 12px;
+        }
+
+        .analysis-item:last-child {
+            border-bottom: none;
+        }
+
+        .analysis-item .label {
+            color: #888;
+        }
+
+        .analysis-item .value {
+            color: #fff;
+            font-family: 'Consolas', monospace;
+        }
+
+        /* 帮助模态框 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            padding: 30px;
+            border-radius: 20px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .modal-header h2 {
+            color: #00d4ff;
+            font-size: 22px;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: #888;
+            font-size: 28px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .modal-close:hover {
+            color: #ff6b6b;
+        }
+
+        .help-section {
+            margin-bottom: 25px;
+        }
+
+        .help-section h3 {
+            color: #00ff88;
+            font-size: 16px;
+            margin-bottom: 12px;
+        }
+
+        .help-section p, .help-section li {
+            color: #ccc;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .help-section ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .help-section li {
+            padding: 5px 0;
+        }
+
+        .help-section code {
+            background: rgba(0, 212, 255, 0.15);
+            padding: 3px 8px;
+            border-radius: 4px;
+            color: #00d4ff;
+            font-family: 'Consolas', monospace;
+        }
+
+        .help-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        .help-table th, .help-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .help-table th {
+            color: #00d4ff;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+
+        .help-table td {
+            font-size: 13px;
+        }
+
+        /* 滚动条 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        /* 动画 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .function-item {
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        /* 点标记样式 */
+        .point-info {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 11px;
+            white-space: nowrap;
+            pointer-events: none;
+            z-index: 100;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 左侧控制面板 -->
+        <div class="left-panel">
+            <h1 class="panel-title">📊 函数绘图计算器</h1>
+
+            <!-- 函数输入 -->
+            <div class="function-section">
+                <div class="section-title">📐 函数列表</div>
+                <div class="function-list" id="functionList"></div>
+                <button class="btn-add" onclick="addFunction()">
+                    <span>➕</span> 添加函数
+                </button>
+            </div>
+
+            <!-- LaTeX 符号面板 -->
+            <div class="latex-panel">
+                <div class="section-title">⌨️ LaTeX 符号</div>
+                <div class="latex-symbols" id="latexSymbols"></div>
+            </div>
+
+            <!-- 坐标范围 -->
+            <div class="range-section">
+                <div class="section-title">📏 坐标范围</div>
+                <div class="range-group">
+                    <div class="range-input-group">
+                        <label>X 最小</label>
+                        <input type="number" class="range-input" id="xMin" value="-10" onchange="updateGraph()">
+                    </div>
+                    <div class="range-input-group">
+                        <label>X 最大</label>
+                        <input type="number" class="range-input" id="xMax" value="10" onchange="updateGraph()">
+                    </div>
+                </div>
+                <div class="range-group">
+                    <div class="range-input-group">
+                        <label>Y 最小</label>
+                        <input type="number" class="range-input" id="yMin" value="-10" onchange="updateGraph()">
+                    </div>
+                    <div class="range-input-group">
+                        <label>Y 最大</label>
+                        <input type="number" class="range-input" id="yMax" value="10" onchange="updateGraph()">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 工具按钮 -->
+            <div class="tools-section">
+                <div class="section-title">🛠️ 工具</div>
+                <div class="tools-grid">
+                    <button class="tool-btn" onclick="resetView()">🔄 重置</button>
+                    <button class="tool-btn" id="gridBtn" onclick="toggleGrid()">📏 网格</button>
+                    <button class="tool-btn" id="derivBtn" onclick="toggleDerivative()">📈 导数</button>
+                    <button class="tool-btn" id="integBtn" onclick="toggleIntegral()">∫ 积分</button>
+                    <button class="tool-btn" onclick="findRoots()">🎯 零点</button>
+                    <button class="tool-btn" onclick="findExtrema()">📍 极值</button>
+                    <button class="tool-btn" onclick="showTable()">📋 数据表</button>
+                    <button class="tool-btn" onclick="exportImage()">💾 导出</button>
+                    <button class="tool-btn" onclick="toggleAnimation()">▶️ 动画</button>
+                    <button class="tool-btn" onclick="showHelp()">❓ 帮助</button>
+                </div>
+            </div>
+
+            <!-- 积分控制 -->
+            <div class="integral-controls" id="integralControls">
+                <div class="section-title">∫ 定积分计算</div>
+                <div class="range-group">
+                    <div class="range-input-group">
+                        <label>下限 a</label>
+                        <input type="number" class="range-input" id="integralA" value="0" step="0.1" onchange="calculateIntegral()">
+                    </div>
+                    <div class="range-input-group">
+                        <label>上限 b</label>
+                        <input type="number" class="range-input" id="integralB" value="1" step="0.1" onchange="calculateIntegral()">
+                    </div>
+                </div>
+                <div class="integral-result" id="integralResult"></div>
+            </div>
+
+            <!-- 预设函数 -->
+            <div class="presets-section">
+                <div class="section-title">📚 预设函数</div>
+                <div id="presetContainer"></div>
+            </div>
+
+            <!-- 计算器 -->
+            <div class="calculator-section">
+                <div class="section-title">🧮 计算器</div>
+                <div class="calc-display">
+                    <div class="calc-expression" id="calcExpression"></div>
+                    <div class="calc-result" id="calcResult">0</div>
+                </div>
+                <div class="calc-buttons">
+                    <button class="calc-btn function" onclick="calcInput('sin(')">sin</button>
+                    <button class="calc-btn function" onclick="calcInput('cos(')">cos</button>
+                    <button class="calc-btn function" onclick="calcInput('tan(')">tan</button>
+                    <button class="calc-btn function" onclick="calcInput('log(')">ln</button>
+                    <button class="calc-btn clear" onclick="calcClear()">C</button>
+
+                    <button class="calc-btn function" onclick="calcInput('asin(')">sin⁻¹</button>
+                    <button class="calc-btn function" onclick="calcInput('acos(')">cos⁻¹</button>
+                    <button class="calc-btn function" onclick="calcInput('sqrt(')">√</button>
+                    <button class="calc-btn function" onclick="calcInput('^')">xʸ</button>
+                    <button class="calc-btn backspace" onclick="calcBackspace()">⌫</button>
+
+                    <button class="calc-btn" onclick="calcInput('7')">7</button>
+                    <button class="calc-btn" onclick="calcInput('8')">8</button>
+                    <button class="calc-btn" onclick="calcInput('9')">9</button>
+                    <button class="calc-btn operator" onclick="calcInput('/')">/</button>
+                    <button class="calc-btn operator" onclick="calcInput('(')">(</button>
+
+                    <button class="calc-btn" onclick="calcInput('4')">4</button>
+                    <button class="calc-btn" onclick="calcInput('5')">5</button>
+                    <button class="calc-btn" onclick="calcInput('6')">6</button>
+                    <button class="calc-btn operator" onclick="calcInput('*')">×</button>
+                    <button class="calc-btn operator" onclick="calcInput(')')">)</button>
+
+                    <button class="calc-btn" onclick="calcInput('1')">1</button>
+                    <button class="calc-btn" onclick="calcInput('2')">2</button>
+                    <button class="calc-btn" onclick="calcInput('3')">3</button>
+                    <button class="calc-btn operator" onclick="calcInput('-')">−</button>
+                    <button class="calc-btn function" onclick="calcInput('pi')">π</button>
+
+                    <button class="calc-btn" onclick="calcInput('0')">0</button>
+                    <button class="calc-btn" onclick="calcInput('.')">.</button>
+                    <button class="calc-btn equals" onclick="calcEquals()">=</button>
+                    <button class="calc-btn operator" onclick="calcInput('+')">+</button>
+                    <button class="calc-btn function" onclick="calcInput('e')">e</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧绘图区 -->
+        <div class="right-panel">
+            <div class="canvas-container">
+                <canvas id="graphCanvas"></canvas>
+
+                <!-- 图例 -->
+                <div class="legend" id="legend"></div>
+
+                <!-- 坐标显示 -->
+                <div class="coord-display">
+                    <div><span class="label">X:</span> <span class="value" id="coordX">0.0000</span></div>
+                    <div><span class="label">Y:</span> <span class="value" id="coordY">0.0000</span></div>
+                    <div id="functionValue"></div>
+                </div>
+
+                <!-- 分析面板 -->
+                <div class="analysis-panel" id="analysisPanel"></div>
+            </div>
+
+            <!-- 底部信息栏 -->
+            <div class="info-bar">
+                <span><span class="status" id="statusInfo">就绪</span></span>
+                <span>缩放: <span id="zoomLevel">100%</span></span>
+                <span>分辨率: <span id="resolution"></span></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 数据表模态框 -->
+    <div class="modal" id="tableModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📋 数值表</h2>
+                <button class="modal-close" onclick="closeTableModal()">×</button>
+            </div>
+            <div id="tableContent" style="max-height: 400px; overflow-y: auto;"></div>
+        </div>
+    </div>
+
+    <!-- 帮助模态框 -->
+    <div class="modal" id="helpModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📖 使用指南</h2>
+                <button class="modal-close" onclick="closeHelp()">×</button>
+            </div>
+
+            <div class="help-section">
+                <h3>LaTeX 输入支持</h3>
+                <p>本计算器支持 LaTeX 语法输入，您可以使用标准的 LaTeX 数学表达式：</p>
+                <table class="help-table">
+                    <tr><th>LaTeX 输入</th><th>显示效果</th><th>说明</th></tr>
+                    <tr><td><code>\frac{a}{b}</code></td><td>a/b</td><td>分数</td></tr>
+                    <tr><td><code>\sqrt{x}</code></td><td>√x</td><td>平方根</td></tr>
+                    <tr><td><code>\sqrt[n]{x}</code></td><td>ⁿ√x</td><td>n次根</td></tr>
+                    <tr><td><code>x^{2}</code></td><td>x²</td><td>幂</td></tr>
+                    <tr><td><code>\sin, \cos, \tan</code></td><td>三角函数</td><td>三角函数</td></tr>
+                    <tr><td><code>\ln, \log</code></td><td>对数</td><td>对数函数</td></tr>
+                    <tr><td><code>e^{x}</code></td><td>eˣ</td><td>指数函数</td></tr>
+                    <tr><td><code>\pi</code></td><td>π</td><td>圆周率</td></tr>
+                </table>
+            </div>
+
+            <div class="help-section">
+                <h3>普通输入</h3>
+                <p>您也可以使用简单的表达式语法：</p>
+                <ul>
+                    <li><code>sin(x), cos(x), tan(x)</code> - 三角函数</li>
+                    <li><code>asin(x), acos(x), atan(x)</code> - 反三角函数</li>
+                    <li><code>sinh(x), cosh(x), tanh(x)</code> - 双曲函数</li>
+                    <li><code>log(x), ln(x)</code> - 自然对数</li>
+                    <li><code>log10(x), log2(x)</code> - 常用/二进制对数</li>
+                    <li><code>sqrt(x), cbrt(x)</code> - 平方根/立方根</li>
+                    <li><code>abs(x)</code> - 绝对值</li>
+                    <li><code>exp(x)</code> - e的x次幂</li>
+                    <li><code>x^2, x**2</code> - 幂运算</li>
+                    <li><code>pi, e</code> - 数学常数</li>
+                </ul>
+            </div>
+
+            <div class="help-section">
+                <h3>交互操作</h3>
+                <ul>
+                    <li>🖱️ <strong>拖拽</strong> - 平移视图</li>
+                    <li>🔄 <strong>滚轮</strong> - 缩放（以鼠标位置为中心）</li>
+                    <li>👆 <strong>双击</strong> - 重置视图</li>
+                    <li>📍 <strong>移动鼠标</strong> - 显示坐标和函数值</li>
+                </ul>
+            </div>
+
+            <div class="help-section">
+                <h3>快捷键</h3>
+                <ul>
+                    <li><code>Ctrl + R</code> - 重置视图</li>
+                    <li><code>Ctrl + G</code> - 切换网格</li>
+                    <li><code>Ctrl + S</code> - 导出图片</li>
+                    <li><code>Esc</code> - 关闭弹窗</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 全局变量 ====================
+        const canvas = document.getElementById('graphCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let functions = [];
+        let functionIdCounter = 0;
+        let activeFunctionId = null;
+
+        let viewSettings = {
+            xMin: -10, xMax: 10,
+            yMin: -10, yMax: 10,
+            showGrid: true,
+            showDerivative: false,
+            showIntegral: false
+        };
+
+        let isDragging = false;
+        let lastMousePos = { x: 0, y: 0 };
+        let zoomLevel = 1;
+        let animationId = null;
+        let animationParam = 0;
+
+        // 颜色列表
+        const colors = [
+            '#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#ffeaa7',
+            '#ff9ff3', '#54a0ff', '#5f27cd', '#00d4ff', '#00ff88',
+            '#feca57', '#ff9f43', '#ee5a24', '#0abde3', '#10ac84'
+        ];
+
+        // LaTeX 符号
+        const latexSymbols = [
+            { symbol: '\\frac{}{}', insert: '\\frac{', display: '½' },
+            { symbol: '\\sqrt{}', insert: '\\sqrt{', display: '√' },
+            { symbol: '^{}', insert: '^{', display: 'xⁿ' },
+            { symbol: '\\pi', insert: '\\pi', display: 'π' },
+            { symbol: 'e', insert: 'e', display: 'e' },
+            { symbol: '\\sin', insert: '\\sin(', display: 'sin' },
+            { symbol: '\\cos', insert: '\\cos(', display: 'cos' },
+            { symbol: '\\tan', insert: '\\tan(', display: 'tan' },
+            { symbol: '\\ln', insert: '\\ln(', display: 'ln' },
+            { symbol: '\\log', insert: '\\log(', display: 'log' },
+            { symbol: '\\infty', insert: '\\infty', display: '∞' },
+            { symbol: '\\pm', insert: '\\pm', display: '±' }
+        ];
+
+        // 预设函数分类
+        const presetCategories = [
+            {
+                name: '基础函数',
+                functions: [
+                    { latex: 'x', expr: 'x' },
+                    { latex: 'x^2', expr: 'x^2' },
+                    { latex: 'x^3', expr: 'x^3' },
+                    { latex: '\\sqrt{x}', expr: 'sqrt(x)' },
+                    { latex: '\\sqrt[3]{x}', expr: 'cbrt(x)' },
+                    { latex: '|x|', expr: 'abs(x)' },
+                    { latex: '\\frac{1}{x}', expr: '1/x' },
+                ]
+            },
+            {
+                name: '三角函数',
+                functions: [
+                    { latex: '\\sin(x)', expr: 'sin(x)' },
+                    { latex: '\\cos(x)', expr: 'cos(x)' },
+                    { latex: '\\tan(x)', expr: 'tan(x)' },
+                    { latex: '\\cot(x)', expr: '1/tan(x)' },
+                    { latex: '\\sec(x)', expr: '1/cos(x)' },
+                    { latex: '\\csc(x)', expr: '1/sin(x)' },
+                ]
+            },
+            {
+                name: '反三角函数',
+                functions: [
+                    { latex: '\\arcsin(x)', expr: 'asin(x)' },
+                    { latex: '\\arccos(x)', expr: 'acos(x)' },
+                    { latex: '\\arctan(x)', expr: 'atan(x)' },
+                ]
+            },
+            {
+                name: '双曲函数',
+                functions: [
+                    { latex: '\\sinh(x)', expr: 'sinh(x)' },
+                    { latex: '\\cosh(x)', expr: 'cosh(x)' },
+                    { latex: '\\tanh(x)', expr: 'tanh(x)' },
+                ]
+            },
+            {
+                name: '指数与对数',
+                functions: [
+                    { latex: 'e^x', expr: 'exp(x)' },
+                    { latex: '2^x', expr: '2^x' },
+                    { latex: '\\ln(x)', expr: 'log(x)' },
+                    { latex: '\\log_{10}(x)', expr: 'log10(x)' },
+                    { latex: '\\log_2(x)', expr: 'log2(x)' },
+                ]
+            },
+            {
+                name: '特殊函数',
+                functions: [
+                    { latex: '\\frac{\\sin(x)}{x}', expr: 'sin(x)/x' },
+                    { latex: 'e^{-x^2}', expr: 'exp(-x^2)' },
+                    { latex: 'x \\cdot \\sin(x)', expr: 'x*sin(x)' },
+                    { latex: '\\sin(x) + \\cos(x)', expr: 'sin(x)+cos(x)' },
+                    { latex: '\\sin(x^2)', expr: 'sin(x^2)' },
+                    { latex: '\\ln(|x|)', expr: 'log(abs(x))' },
+                ]
+            },
+            {
+                name: '多项式',
+                functions: [
+                    { latex: 'x^2 - 1', expr: 'x^2-1' },
+                    { latex: 'x^3 - x', expr: 'x^3-x' },
+                    { latex: 'x^4 - x^2', expr: 'x^4-x^2' },
+                    { latex: '(x-1)(x+1)', expr: '(x-1)*(x+1)' },
+                    { latex: 'x^3 - 3x + 2', expr: 'x^3-3*x+2' },
+                ]
+            },
+            {
+                name: '分式函数',
+                functions: [
+                    { latex: '\\frac{1}{1+x^2}', expr: '1/(1+x^2)' },
+                    { latex: '\\frac{x}{1+x^2}', expr: 'x/(1+x^2)' },
+                    { latex: '\\frac{x^2-1}{x^2+1}', expr: '(x^2-1)/(x^2+1)' },
+                    { latex: '\\frac{1}{x^2}', expr: '1/x^2' },
+                ]
+            },
+            {
+                name: '复合函数',
+                functions: [
+                    { latex: '\\sin(\\cos(x))', expr: 'sin(cos(x))' },
+                    { latex: 'e^{\\sin(x)}', expr: 'exp(sin(x))' },
+                    { latex: '\\ln(\\sin(x)+2)', expr: 'log(sin(x)+2)' },
+                    { latex: '\\sqrt{\\sin(x)+1}', expr: 'sqrt(sin(x)+1)' },
+                ]
+            },
+            {
+                name: '周期波形',
+                functions: [
+                    { latex: '\\sin(2\\pi x)', expr: 'sin(2*pi*x)' },
+                    { latex: '|\\sin(x)|', expr: 'abs(sin(x))' },
+                    { latex: '\\sin(x) + \\frac{\\sin(3x)}{3}', expr: 'sin(x)+sin(3*x)/3' },
+                    { latex: '\\text{sgn}(\\sin(x))', expr: 'sign(sin(x))' },
+                ]
+            },
+            {
+                name: '参数方程',
+                functions: [
+                    { latex: '\\sin(3x)', expr: 'sin(3*x)' },
+                    { latex: '\\cos(5x)', expr: 'cos(5*x)' },
+                    { latex: '\\sin(x)\\cos(x)', expr: 'sin(x)*cos(x)' },
+                ]
+            },
+            {
+                name: '渐近分析',
+                functions: [
+                    { latex: 'x + \\frac{\\sin(x)}{x}', expr: 'x+sin(x)/x' },
+                    { latex: 'x \\cdot e^{-x}', expr: 'x*exp(-x)' },
+                    { latex: '\\frac{x}{e^x}', expr: 'x/exp(x)' },
+                    { latex: 'x - \\lfloor x \\rfloor', expr: 'x-floor(x)' },
+                ]
+            }
+        ];
+
+        // ==================== 初始化 ====================
+        function init() {
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            // 渲染 LaTeX 符号面板
+            renderLatexSymbols();
+
+            // 渲染预设函数
+            renderPresets();
+
+            // 添加默认函数
+            addFunction('sin(x)', colors[0], '\\sin(x)');
+
+            // 画布事件
+            canvas.addEventListener('mousemove', handleMouseMove);
+            canvas.addEventListener('mousedown', handleMouseDown);
+            canvas.addEventListener('mouseup', handleMouseUp);
+            canvas.addEventListener('mouseleave', handleMouseUp);
+            canvas.addEventListener('wheel', handleWheel, { passive: false });
+            canvas.addEventListener('dblclick', resetView);
+
+            // 键盘快捷键
+            document.addEventListener('keydown', handleKeyboard);
+
+            updateGraph();
+        }
+
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = container.clientWidth * dpr;
+            canvas.height = container.clientHeight * dpr;
+            canvas.style.width = container.clientWidth + 'px';
+            canvas.style.height = container.clientHeight + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            document.getElementById('resolution').textContent =
+                `${container.clientWidth}×${container.clientHeight}`;
+
+            updateGraph();
+        }
+
+        // ==================== LaTeX 解析 ====================
+        function latexToExpression(latex) {
+            if (!latex) return '';
+
+            let expr = latex
+                // 分数
+                .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '(($1)/($2))')
+                // 平方根
+                .replace(/\\sqrt\[(\d+)\]\{([^}]+)\}/g, '(($2)^(1/$1))')
+                .replace(/\\sqrt\{([^}]+)\}/g, 'sqrt($1)')
+                // 三角函数
+                .replace(/\\sin\s*\(?/g, 'sin(')
+                .replace(/\\cos\s*\(?/g, 'cos(')
+                .replace(/\\tan\s*\(?/g, 'tan(')
+                .replace(/\\cot\s*\(?/g, '(1/tan(')
+                .replace(/\\sec\s*\(?/g, '(1/cos(')
+                .replace(/\\csc\s*\(?/g, '(1/sin(')
+                .replace(/\\arcsin\s*\(?/g, 'asin(')
+                .replace(/\\arccos\s*\(?/g, 'acos(')
+                .replace(/\\arctan\s*\(?/g, 'atan(')
+                .replace(/\\sinh\s*\(?/g, 'sinh(')
+                .replace(/\\cosh\s*\(?/g, 'cosh(')
+                .replace(/\\tanh\s*\(?/g, 'tanh(')
+                // 对数
+                .replace(/\\ln\s*\(?/g, 'log(')
+                .replace(/\\log_\{?10\}?\s*\(?/g, 'log10(')
+                .replace(/\\log_\{?2\}?\s*\(?/g, 'log2(')
+                .replace(/\\log\s*\(?/g, 'log10(')
+                // 其他函数
+                .replace(/\\exp\s*\(?/g, 'exp(')
+                .replace(/\\abs\s*\(?/g, 'abs(')
+                // 常数
+                .replace(/\\pi/g, 'pi')
+                .replace(/\\infty/g, 'Infinity')
+                // 幂
+                .replace(/\^{([^}]+)}/g, '^($1)')
+                .replace(/\^(\d)/g, '^$1')
+                // 下标（移除）
+                .replace(/_\{[^}]+\}/g, '')
+                .replace(/_\d/g, '')
+                // 清理
+                .replace(/\\cdot/g, '*')
+                .replace(/\\times/g, '*')
+                .replace(/\\div/g, '/')
+                .replace(/\\left/g, '')
+                .replace(/\\right/g, '')
+                .replace(/\\,/g, '')
+                .replace(/\\ /g, '')
+                .replace(/\{/g, '(')
+                .replace(/\}/g, ')')
+                .replace(/\|([^|]+)\|/g, 'abs($1)');
+
+            return expr;
+        }
+
+        function expressionToLatex(expr) {
+            if (!expr) return '';
+
+            let latex = expr
+                .replace(/\bsin\(/g, '\\sin(')
+                .replace(/\bcos\(/g, '\\cos(')
+                .replace(/\btan\(/g, '\\tan(')
+                .replace(/\basin\(/g, '\\arcsin(')
+                .replace(/\bacos\(/g, '\\arccos(')
+                .replace(/\batan\(/g, '\\arctan(')
+                .replace(/\bsinh\(/g, '\\sinh(')
+                .replace(/\bcosh\(/g, '\\cosh(')
+                .replace(/\btanh\(/g, '\\tanh(')
+                .replace(/\blog10\(/g, '\\log_{10}(')
+                .replace(/\blog2\(/g, '\\log_2(')
+                .replace(/\blog\(/g, '\\ln(')
+                .replace(/\bln\(/g, '\\ln(')
+                .replace(/\bexp\(/g, 'e^{')
+                .replace(/\bsqrt\(/g, '\\sqrt{')
+                .replace(/\bcbrt\(/g, '\\sqrt[3]{')
+                .replace(/\babs\(/g, '|')
+                .replace(/\bpi\b/g, '\\pi')
+                .replace(/\*\*/g, '^')
+                .replace(/\*/g, ' \\cdot ');
+
+            return latex;
+        }
+
+        // ==================== 数学表达式解析 ====================
+        function parseExpression(expr, x) {
+            if (!expr || expr.trim() === '') return NaN;
+
+            try {
+                let processed = expr
+                    .replace(/\^/g, '**')
+                    .replace(/\bpi\b/gi, `(${Math.PI})`)
+                    .replace(/\be\b/gi, `(${Math.E})`)
+                    .replace(/\bsin\s*\(/gi, 'Math.sin(')
+                    .replace(/\bcos\s*\(/gi, 'Math.cos(')
+                    .replace(/\btan\s*\(/gi, 'Math.tan(')
+                    .replace(/\basin\s*\(/gi, 'Math.asin(')
+                    .replace(/\bacos\s*\(/gi, 'Math.acos(')
+                    .replace(/\batan\s*\(/gi, 'Math.atan(')
+                    .replace(/\batan2\s*\(/gi, 'Math.atan2(')
+                    .replace(/\bsinh\s*\(/gi, 'Math.sinh(')
+                    .replace(/\bcosh\s*\(/gi, 'Math.cosh(')
+                    .replace(/\btanh\s*\(/gi, 'Math.tanh(')
+                    .replace(/\basilnh\s*\(/gi, 'Math.asinh(')
+                    .replace(/\bacosh\s*\(/gi, 'Math.acosh(')
+                    .replace(/\batanh\s*\(/gi, 'Math.atanh(')
+                    .replace(/\blog10\s*\(/gi, 'Math.log10(')
+                    .replace(/\blog2\s*\(/gi, 'Math.log2(')
+                    .replace(/\blog\s*\(/gi, 'Math.log(')
+                    .replace(/\bln\s*\(/gi, 'Math.log(')
+                    .replace(/\bsqrt\s*\(/gi, 'Math.sqrt(')
+                    .replace(/\bcbrt\s*\(/gi, 'Math.cbrt(')
+                    .replace(/\babs\s*\(/gi, 'Math.abs(')
+                    .replace(/\bexp\s*\(/gi, 'Math.exp(')
+                    .replace(/\bfloor\s*\(/gi, 'Math.floor(')
+                    .replace(/\bceil\s*\(/gi, 'Math.ceil(')
+                    .replace(/\bround\s*\(/gi, 'Math.round(')
+                    .replace(/\bsign\s*\(/gi, 'Math.sign(')
+                    .replace(/\bmin\s*\(/gi, 'Math.min(')
+                    .replace(/\bmax\s*\(/gi, 'Math.max(')
+                    .replace(/\bpow\s*\(/gi, 'Math.pow(')
+                    .replace(/\brandom\s*\(\s*\)/gi, 'Math.random()')
+                    .replace(/\bx\b/gi, `(${x})`);
+
+                const result = eval(processed);
+                return (typeof result === 'number' && isFinite(result)) ? result : NaN;
+            } catch (e) {
+                return NaN;
+            }
+        }
+
+        // ==================== 函数管理 ====================
+        function addFunction(expr = '', color = null, latex = '') {
+            const id = functionIdCounter++;
+            const funcColor = color || colors[functions.length % colors.length];
+
+            functions.push({
+                id: id,
+                expression: expr,
+                latex: latex || expressionToLatex(expr),
+                color: funcColor,
+                visible: true,
+                inputMode: 'normal'
+            });
+
+            activeFunctionId = id;
+            renderFunctionList();
+            updateGraph();
+        }
+
+        function removeFunction(id) {
+            functions = functions.filter(f => f.id !== id);
+            if (activeFunctionId === id) {
+                activeFunctionId = functions.length > 0 ? functions[0].id : null;
+            }
+            renderFunctionList();
+            updateGraph();
+        }
+
+        function updateFunctionExpression(id, value, mode) {
+            const func = functions.find(f => f.id === id);
+            if (!func) return;
+
+            if (mode === 'latex') {
+                func.latex = value;
+                func.expression = latexToExpression(value);
+            } else {
+                func.expression = value;
+                func.latex = expressionToLatex(value);
+            }
+
+            renderLatexPreview(id);
+            updateGraph();
+        }
+
+        function toggleFunctionVisibility(id) {
+            const func = functions.find(f => f.id === id);
+            if (func) {
+                func.visible = !func.visible;
+                renderFunctionList();
+                updateGraph();
+            }
+        }
+
+        function setFunctionInputMode(id, mode) {
+            const func = functions.find(f => f.id === id);
+            if (func) {
+                func.inputMode = mode;
+                renderFunctionList();
+            }
+        }
+
+        // ==================== 渲染函数 ====================
+        function renderFunctionList() {
+            const container = document.getElementById('functionList');
+            container.innerHTML = functions.map((func, index) => `
+                <div class="function-item" data-id="${func.id}">
+                    <div class="function-header">
+                        <input type="color" class="color-picker" value="${func.color}"
+                               onchange="updateFunctionColor(${func.id}, this.value)">
+                        <span class="function-label">f<sub>${index + 1}</sub>(x) =</span>
+                        <button class="visibility-toggle ${func.visible ? '' : 'hidden'}"
+                                onclick="toggleFunctionVisibility(${func.id})">
+                            ${func.visible ? '👁️' : '👁️‍🗨️'}
+                        </button>
+                        <button class="btn-remove" onclick="removeFunction(${func.id})">×</button>
+                    </div>
+                    <div class="function-body">
+                        <div class="input-mode-tabs">
+                            <button class="mode-tab ${func.inputMode === 'normal' ? 'active' : ''}"
+                                    onclick="setFunctionInputMode(${func.id}, 'normal')">普通</button>
+                            <button class="mode-tab ${func.inputMode === 'latex' ? 'active' : ''}"
+                                    onclick="setFunctionInputMode(${func.id}, 'latex')">LaTeX</button>
+                        </div>
+                        <input type="text" class="function-input" id="input-${func.id}"
+                               value="${func.inputMode === 'latex' ? func.latex : func.expression}"
+                               placeholder="${func.inputMode === 'latex' ? '输入 LaTeX 表达式' : '输入函数表达式'}"
+                               oninput="updateFunctionExpression(${func.id}, this.value, '${func.inputMode}')"
+                               onfocus="activeFunctionId = ${func.id}">
+                        <div class="latex-preview" id="preview-${func.id}"></div>
+                    </div>
+                </div>
+            `).join('');
+
+            // 渲染 LaTeX 预览
+            functions.forEach(func => renderLatexPreview(func.id));
+
+            // 更新图例
+            updateLegend();
+        }
+
+        function renderLatexPreview(id) {
+            const func = functions.find(f => f.id === id);
+            const preview = document.getElementById(`preview-${id}`);
+            if (!func || !preview) return;
+
+            try {
+                const latexStr = func.latex || expressionToLatex(func.expression);
+                if (latexStr) {
+                    katex.render(latexStr, preview, {
+                        throwOnError: false,
+                        displayMode: false
+                    });
+                } else {
+                    preview.textContent = '预览区域';
+                }
+            } catch (e) {
+                preview.textContent = func.expression || '预览区域';
+            }
+        }
+
+        function updateFunctionColor(id, color) {
+            const func = functions.find(f => f.id === id);
+            if (func) {
+                func.color = color;
+                updateGraph();
+                updateLegend();
+            }
+        }
+
+        function updateLegend() {
+            const legend = document.getElementById('legend');
+            if (functions.length === 0) {
+                legend.style.display = 'none';
+                return;
+            }
+
+            legend.style.display = 'block';
+            legend.innerHTML = functions.filter(f => f.visible && f.expression).map((func, i) => {
+                let displayLatex;
+                try {
+                    displayLatex = func.latex || expressionToLatex(func.expression);
+                    return `<div class="legend-item">
+                        <div class="legend-color" style="background: ${func.color}"></div>
+                        <span id="legend-latex-${func.id}"></span>
+                    </div>`;
+                } catch (e) {
+                    return `<div class="legend-item">
+                        <div class="legend-color" style="background: ${func.color}"></div>
+                        <span>${func.expression}</span>
+                    </div>`;
+                }
+            }).join('');
+
+            // 渲染图例中的 LaTeX
+            functions.filter(f => f.visible && f.expression).forEach(func => {
+                const el = document.getElementById(`legend-latex-${func.id}`);
+                if (el) {
+                    try {
+                        katex.render(`f(x) = ${func.latex || expressionToLatex(func.expression)}`, el, {
+                            throwOnError: false,
+                            displayMode: false
+                        });
+                    } catch (e) {
+                        el.textContent = `f(x) = ${func.expression}`;
+                    }
+                }
+            });
+        }
+
+        // ==================== 渲染预设和符号 ====================
+        function renderLatexSymbols() {
+            const container = document.getElementById('latexSymbols');
+            container.innerHTML = latexSymbols.map(s => 
+                `<button class="latex-symbol-btn" onclick="insertLatexSymbol('${s.insert}')">${s.display}</button>`
+            ).join('');
+        }
+
+        function insertLatexSymbol(symbol) {
+            if (activeFunctionId === null) return;
+
+            const input = document.getElementById(`input-${activeFunctionId}`);
+            if (!input) return;
+
+            const start = input.selectionStart;
+            const end = input.selectionEnd;
+            const value = input.value;
+
+            input.value = value.slice(0, start) + symbol + value.slice(end);
+            input.focus();
+            input.setSelectionRange(start + symbol.length, start + symbol.length);
+
+            const func = functions.find(f => f.id === activeFunctionId);
+            if (func) {
+                updateFunctionExpression(activeFunctionId, input.value, func.inputMode);
+            }
+        }
+
+        function renderPresets() {
+            const container = document.getElementById('presetContainer');
+            container.innerHTML = presetCategories.map(cat => `
+                <div class="preset-category">
+                    <div class="preset-category-title">${cat.name}</div>
+                    <div class="preset-buttons">
+                        ${cat.functions.map(f => 
+                            `<button class="preset-btn" onclick="loadPreset('${f.expr}', '${f.latex}')" 
+                                     id="preset-${f.expr.replace(/[^a-zA-Z0-9]/g, '_')}"></button>`
+                        ).join('')}
+                    </div>
+                </div>
+            `).join('');
+
+            // 渲染预设按钮的 LaTeX
+            presetCategories.forEach(cat => {
+                cat.functions.forEach(f => {
+                    const btn = document.getElementById(`preset-${f.expr.replace(/[^a-zA-Z0-9]/g, '_')}`);
+                    if (btn) {
+                        try {
+                            katex.render(f.latex, btn, {
+                                throwOnError: false,
+                                displayMode: false
+                            });
+                        } catch (e) {
+                            btn.textContent = f.expr;
+                        }
+                    }
+                });
+            });
+        }
+
+        function loadPreset(expr, latex) {
+            if (functions.length > 0 && !functions[0].expression) {
+                functions[0].expression = expr;
+                functions[0].latex = latex;
+            } else {
+                addFunction(expr, null, latex);
+            }
+            renderFunctionList();
+            updateGraph();
+        }
+
+        // ==================== 坐标转换 ====================
+        function toCanvasX(x) {
+            const width = canvas.width / (window.devicePixelRatio || 1);
+            return (x - viewSettings.xMin) / (viewSettings.xMax - viewSettings.xMin) * width;
+        }
+
+        function toCanvasY(y) {
+            const height = canvas.height / (window.devicePixelRatio || 1);
+            return height - (y - viewSettings.yMin) / (viewSettings.yMax - viewSettings.yMin) * height;
+        }
+
+        function toMathX(canvasX) {
+            const width = canvas.width / (window.devicePixelRatio || 1);
+            return viewSettings.xMin + canvasX / width * (viewSettings.xMax - viewSettings.xMin);
+        }
+
+        function toMathY(canvasY) {
+            const height = canvas.height / (window.devicePixelRatio || 1);
+            return viewSettings.yMax - canvasY / height * (viewSettings.yMax - viewSettings.yMin);
+        }
+
+        // ==================== 绘图 ====================
+        function updateGraph() {
+            const width = canvas.width / (window.devicePixelRatio || 1);
+            const height = canvas.height / (window.devicePixelRatio || 1);
+
+            // 更新视图设置
+            viewSettings.xMin = parseFloat(document.getElementById('xMin').value) || -10;
+            viewSettings.xMax = parseFloat(document.getElementById('xMax').value) || 10;
+            viewSettings.yMin = parseFloat(document.getElementById('yMin').value) || -10;
+            viewSettings.yMax = parseFloat(document.getElementById('yMax').value) || 10;
+
+            // 清除画布
+            ctx.fillStyle = '#0a0a1a';
+            ctx.fillRect(0, 0, width, height);
+
+            // 绘制网格
+            if (viewSettings.showGrid) {
+                drawGrid();
+            }
+
+            // 绘制坐标轴
+            drawAxes();
+
+            // 绘制积分区域
+            if (viewSettings.showIntegral && functions.length > 0) {
+                drawIntegralArea();
+            }
+
+            // 绘制函数曲线
+            functions.forEach(func => {
+                if (func.visible && func.expression) {
+                    drawFunction(func);
+
+                    if (viewSettings.showDerivative) {
+                        drawDerivative(func);
+                    }
+                }
+            });
+
+            // 更新图例
+            updateLegend();
+
+            const visibleCount = functions.filter(f => f.visible && f.expression).length;
+            document.getElementById('statusInfo').textContent =
+                `绘制 ${visibleCount} 个函数`;
+        }
+
+        function drawGrid() {
+            const width = canvas.width / (window.devicePixelRatio || 1);
+            const height = canvas.height / (window.devicePixelRatio || 1);
+
+            const xStep = calculateGridStep(viewSettings.xMax - viewSettings.xMin);
+            const yStep = calculateGridStep(viewSettings.yMax - viewSettings.yMin);
+
+            // 次网格
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+            ctx.lineWidth = 0.5;
+            ctx.beginPath();
+
+            for (let x = Math.ceil(viewSettings.xMin / (xStep/5)) * (xStep/5); x <= viewSettings.xMax; x += xStep/5) {
+                const canvasX = toCanvasX(x);
+                ctx.moveTo(canvasX, 0);
+                ctx.lineTo(canvasX, height);
+            }
+            for (let y = Math.ceil(viewSettings.yMin / (yStep/5)) * (yStep/5); y <= viewSettings.yMax; y += yStep/5) {
+                const canvasY = toCanvasY(y);
+                ctx.moveTo(0, canvasY);
+                ctx.lineTo(width, canvasY);
+            }
+            ctx.stroke();
+
+            // 主网格
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+            ctx.lineWidth = 0.5;
+            ctx.beginPath();
+
+            for (let x = Math.ceil(viewSettings.xMin / xStep) * xStep; x <= viewSettings.xMax; x += xStep) {
+                const canvasX = toCanvasX(x);
+                ctx.moveTo(canvasX, 0);
+                ctx.lineTo(canvasX, height);
+            }
+            for (let y = Math.ceil(viewSettings.yMin / yStep) * yStep; y <= viewSettings.yMax; y += yStep) {
+                const canvasY = toCanvasY(y);
+                ctx.moveTo(0, canvasY);
+                ctx.lineTo(width, canvasY);
+            }
+            ctx.stroke();
+        }
+
+        function calculateGridStep(range) {
+            const targetLines = 10;
+            const roughStep = range / targetLines;
+            const magnitude = Math.pow(10, Math.floor(Math.log10(roughStep)));
+            const normalized = roughStep / magnitude;
+
+            let step;
+            if (normalized < 1.5) step = 1;
+            else if (normalized < 3.5) step = 2;
+            else if (normalized < 7.5) step = 5;
+            else step = 10;
+
+            return step * magnitude;
+        }
+
+        function drawAxes() {
+            const width = canvas.width / (window.devicePixelRatio || 1);
+            const height = canvas.height / (window.devicePixelRatio || 1);
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+            ctx.lineWidth = 1.5;
+            ctx.fillStyle = '#666';
+            ctx.font = '11px Consolas, monospace';
+
+            const xStep = calculateGridStep(viewSettings.xMax - viewSettings.xMin);
+            const yStep = calculateGridStep(viewSettings.yMax - viewSettings.yMin);
+
+            // X轴
+            if (viewSettings.yMin <= 0 && viewSettings.yMax >= 0) {
+                const y = toCanvasY(0);
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(width, y);
+                ctx.stroke();
+
+                // 箭头
+                ctx.beginPath();
+                ctx.moveTo(width - 10, y - 5);
+                ctx.lineTo(width, y);
+                ctx.lineTo(width - 10, y + 5);
+                ctx.stroke();
+
+                // 刻度
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'top';
+                for (let x = Math.ceil(viewSettings.xMin / xStep) * xStep; x <= viewSettings.xMax; x += xStep) {
+                    if (Math.abs(x) > xStep * 0.01) {
+                        const canvasX = toCanvasX(x);
+                        ctx.fillText(formatNumber(x), canvasX, y + 8);
+
+                        ctx.beginPath();
+                        ctx.moveTo(canvasX, y - 4);
+                        ctx.lineTo(canvasX, y + 4);
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            // Y轴
+            if (viewSettings.xMin <= 0 && viewSettings.xMax >= 0) {
+                const x = toCanvasX(0);
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, height);
+                ctx.stroke();
+
+                // 箭头
+                ctx.beginPath();
+                ctx.moveTo(x - 5, 10);
+                ctx.lineTo(x, 0);
+                ctx.lineTo(x + 5, 10);
+                ctx.stroke();
+
+                // 刻度
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                for (let y = Math.ceil(viewSettings.yMin / yStep) * yStep; y <= viewSettings.yMax; y += yStep) {
+                    if (Math.abs(y) > yStep * 0.01) {
+                        const canvasY = toCanvasY(y);
+                        ctx.fillText(formatNumber(y), x - 8, canvasY);
+
+                        ctx.beginPath();
+                        ctx.moveTo(x - 4, canvasY);
+                        ctx.lineTo(x + 4, canvasY);
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            // 原点
+            if (viewSettings.xMin <= 0 && viewSettings.xMax >= 0 &&
+                viewSettings.yMin <= 0 && viewSettings.yMax >= 0) {
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'top';
+                ctx.fillText('O', toCanvasX(0) - 8, toCanvasY(0) + 8);
+            }
+        }
+
+        function formatNumber(n) {
+            if (Math.abs(n) < 1e-10) return '0';
+            if (Math.abs(n) >= 10000 || (Math.abs(n) < 0.01 && Math.abs(n) > 0)) {
+                return n.toExponential(1);
+            }
+            return parseFloat(n.toPrecision(4)).toString();
+        }
+
+        function drawFunction(func) {
+            const width = canvas.width / (window.devicePixelRatio || 1);
+            const height = canvas.height / (window.devicePixelRatio || 1);
+            const step = (viewSettings.xMax - viewSettings.xMin) / (width * 2);
+
+            ctx.strokeStyle = func.color;
+            ctx.lineWidth = 2.5;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            ctx.beginPath();
+            let isFirst = true;
+            let lastY = null;
+            let lastCanvasY = null;
+
+            for (let x = viewSettings.xMin; x <= viewSettings.xMax; x += step) {
+                const y = parseExpression(func.expression, x);
+
+                if (!isNaN(y) && isFinite(y)) {
+                    const canvasX = toCanvasX(x);
+                    const canvasY = toCanvasY(y);
+
+                    // 检测不连续点（跳跃）
+                    const discontinuity = lastY !== null &&
+                        (Math.abs(y - lastY) > (viewSettings.yMax - viewSettings.yMin) * 0.5 ||
+                         (lastCanvasY < 0 && canvasY > height) ||
+                         (lastCanvasY > height && canvasY < 0));
+
+                    if (discontinuity) {
+                        ctx.stroke();
+                        ctx.beginPath();
+                        isFirst = true;
+                    }
+
+                    if (isFirst) {
+                        ctx.moveTo(canvasX, canvasY);
+                        isFirst = false;
+                    } else {
+                        ctx.lineTo(canvasX, canvasY);
+                    }
+
+                    lastY = y;
+                    lastCanvasY = canvasY;
+                } else {
+                    if (!isFirst) {
+                        ctx.stroke();
+                        ctx.beginPath();
+                        isFirst = true;
+                    }
+                    lastY = null;
+                    lastCanvasY = null;
+                }
+            }
+            ctx.stroke();
+        }
+
+        function drawDerivative(func) {
+            const width = canvas.width / (window.devicePixelRatio || 1);
+            const step = (viewSettings.xMax - viewSettings.xMin) / (width * 2);
+            const h = step * 0.01;
+
+            ctx.strokeStyle = func.color;
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([8, 4]);
+
+            ctx.beginPath();
+            let isFirst = true;
+
+            for (let x = viewSettings.xMin; x <= viewSettings.xMax; x += step) {
+                const y1 = parseExpression(func.expression, x - h);
+                const y2 = parseExpression(func.expression, x + h);
+                const derivative = (y2 - y1) / (2 * h);
+
+                if (!isNaN(derivative) && isFinite(derivative) &&
+                    Math.abs(derivative) < (viewSettings.yMax - viewSettings.yMin) * 10) {
+                    const canvasX = toCanvasX(x);
+                    const canvasY = toCanvasY(derivative);
+
+                    if (canvasY > -100 && canvasY < canvas.height / (window.devicePixelRatio || 1) + 100) {
+                        if (isFirst) {
+                            ctx.moveTo(canvasX, canvasY);
+                            isFirst = false;
+                        } else {
+                            ctx.lineTo(canvasX, canvasY);
+                        }
+                    } else {
+                        isFirst = true;
+                    }
+                } else {
+                    isFirst = true;
+                }
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        function drawIntegralArea() {
+            if (functions.length === 0 || !functions[0].expression) return;
+
+            const a = parseFloat(document.getElementById('integralA').value) || 0;
+            const b = parseFloat(document.getElementById('integralB').value) || 1;
+            const func = functions[0];
+            const step = (b - a) / 300;
+
+            ctx.fillStyle = func.color + '30';
+            ctx.strokeStyle = func.color + '80';
+            ctx.lineWidth = 1;
+
+            ctx.beginPath();
+            const startX = toCanvasX(a);
+            const zeroY = toCanvasY(0);
+            ctx.moveTo(startX, zeroY);
+
+            for (let x = a; x <= b; x += step) {
+                const y = parseExpression(func.expression, x);
+                if (!isNaN(y) && isFinite(y)) {
+                    ctx.lineTo(toCanvasX(x), toCanvasY(y));
+                }
+            }
+
+            ctx.lineTo(toCanvasX(b), zeroY);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        // ==================== 事件处理 ====================
+        function handleMouseMove(e) {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            const mathX = toMathX(x);
+            const mathY = toMathY(y);
+
+            document.getElementById('coordX').textContent = mathX.toFixed(4);
+            document.getElementById('coordY').textContent = mathY.toFixed(4);
+
+            // 显示函数值
+            const funcValueDiv = document.getElementById('functionValue');
+            if (functions.length > 0) {
+                const values = functions
+                    .filter(f => f.visible && f.expression)
+                    .map((f, i) => {
+                        const val = parseExpression(f.expression, mathX);
+                        if (!isNaN(val) && isFinite(val)) {
+                            return `<div style="color: ${f.color}">f<sub>${i+1}</sub> = ${val.toFixed(4)}</div>`;
+                        }
+                        return '';
+                    })
+                    .filter(v => v)
+                    .join('');
+                funcValueDiv.innerHTML = values;
+            }
+
+            // 拖拽平移
+            if (isDragging) {
+                const dx = (x - lastMousePos.x) / (canvas.width / (window.devicePixelRatio || 1)) *
+                          (viewSettings.xMax - viewSettings.xMin);
+                const dy = (y - lastMousePos.y) / (canvas.height / (window.devicePixelRatio || 1)) *
+                          (viewSettings.yMax - viewSettings.yMin);
+
+                viewSettings.xMin -= dx;
+                viewSettings.xMax -= dx;
+                viewSettings.yMin += dy;
+                viewSettings.yMax += dy;
+
+                document.getElementById('xMin').value = viewSettings.xMin.toFixed(2);
+                document.getElementById('xMax').value = viewSettings.xMax.toFixed(2);
+                document.getElementById('yMin').value = viewSettings.yMin.toFixed(2);
+                document.getElementById('yMax').value = viewSettings.yMax.toFixed(2);
+
+                lastMousePos = { x, y };
+                updateGraph();
+            }
+        }
+
+        function handleMouseDown(e) {
+            isDragging = true;
+            const rect = canvas.getBoundingClientRect();
+            lastMousePos = {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top
+            };
+            canvas.style.cursor = 'grabbing';
+        }
+
+        function handleMouseUp() {
+            isDragging = false;
+            canvas.style.cursor = 'crosshair';
+        }
+
+        function handleWheel(e) {
+            e.preventDefault();
+
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
+            const mathX = toMathX(mouseX);
+            const mathY = toMathY(mouseY);
+
+            const zoomFactor = e.deltaY > 0 ? 1.15 : 0.87;
+            zoomLevel *= (e.deltaY > 0 ? 0.87 : 1.15);
+
+            viewSettings.xMin = mathX - (mathX - viewSettings.xMin) * zoomFactor;
+            viewSettings.xMax = mathX + (viewSettings.xMax - mathX) * zoomFactor;
+            viewSettings.yMin = mathY - (mathY - viewSettings.yMin) * zoomFactor;
+            viewSettings.yMax = mathY + (viewSettings.yMax - mathY) * zoomFactor;
+
+            document.getElementById('xMin').value = viewSettings.xMin.toFixed(2);
+            document.getElementById('xMax').value = viewSettings.xMax.toFixed(2);
+            document.getElementById('yMin').value = viewSettings.yMin.toFixed(2);
+            document.getElementById('yMax').value = viewSettings.yMax.toFixed(2);
+
+            document.getElementById('zoomLevel').textContent = Math.round(zoomLevel * 100) + '%';
+
+            updateGraph();
+        }
+
+        function handleKeyboard(e) {
+            if (e.key === 'Escape') {
+                closeHelp();
+                closeTableModal();
+            }
+            if (e.ctrlKey) {
+                switch(e.key.toLowerCase()) {
+                    case 'r':
+                        e.preventDefault();
+                        resetView();
+                        break;
+                    case 'g':
+                        e.preventDefault();
+                        toggleGrid();
+                        break;
+                    case 's':
+                        e.preventDefault();
+                        exportImage();
+                        break;
+                }
+            }
+        }
+
+        // ==================== 工具函数 ====================
+        function resetView() {
+            viewSettings.xMin = -10;
+            viewSettings.xMax = 10;
+            viewSettings.yMin = -10;
+            viewSettings.yMax = 10;
+            zoomLevel = 1;
+
+            document.getElementById('xMin').value = -10;
+            document.getElementById('xMax').value = 10;
+            document.getElementById('yMin').value = -10;
+            document.getElementById('yMax').value = 10;
+            document.getElementById('zoomLevel').textContent = '100%';
+
+            updateGraph();
+        }
+
+        function toggleGrid() {
+            viewSettings.showGrid = !viewSettings.showGrid;
+            document.getElementById('gridBtn').classList.toggle('active', viewSettings.showGrid);
+            updateGraph();
+        }
+
+        function toggleDerivative() {
+            viewSettings.showDerivative = !viewSettings.showDerivative;
+            document.getElementById('derivBtn').classList.toggle('active', viewSettings.showDerivative);
+            updateGraph();
+        }
+
+        function toggleIntegral() {
+            viewSettings.showIntegral = !viewSettings.showIntegral;
+            document.getElementById('integBtn').classList.toggle('active', viewSettings.showIntegral);
+            document.getElementById('integralControls').classList.toggle('show', viewSettings.showIntegral);
+            if (viewSettings.showIntegral) {
+                calculateIntegral();
+            }
+            updateGraph();
+        }
+
+        function calculateIntegral() {
+            if (functions.length === 0 || !functions[0].expression) {
+                document.getElementById('integralResult').innerHTML = '请先添加函数';
+                return;
+            }
+
+            const a = parseFloat(document.getElementById('integralA').value) || 0;
+            const b = parseFloat(document.getElementById('integralB').value) || 1;
+            const n = 1000;
+            const h = (b - a) / n;
+            const expr = functions[0].expression;
+
+            let sum = parseExpression(expr, a) + parseExpression(expr, b);
+
+            for (let i = 1; i < n; i++) {
+                const x = a + i * h;
+                const y = parseExpression(expr, x);
+                if (!isNaN(y) && isFinite(y)) {
+                    sum += (i % 2 === 0 ? 2 : 4) * y;
+                }
+            }
+
+            const integral = (h / 3) * sum;
+
+            const resultDiv = document.getElementById('integralResult');
+            try {
+                katex.render(`\\int_{${a}}^{${b}} f(x)\\,dx \\approx ${integral.toFixed(6)}`, resultDiv, {
+                    throwOnError: false
+                });
+            } catch (e) {
+                resultDiv.textContent = `∫[${a}, ${b}] f(x)dx ≈ ${integral.toFixed(6)}`;
+            }
+
+            updateGraph();
+        }
+
+        function findRoots() {
+            if (functions.length === 0 || !functions[0].expression) {
+                alert('请先添加函数');
+                return;
+            }
+
+            const expr = functions[0].expression;
+            const roots = [];
+            const step = (viewSettings.xMax - viewSettings.xMin) / 2000;
+            const tolerance = 1e-10;
+
+            let prevY = parseExpression(expr, viewSettings.xMin);
+
+            for (let x = viewSettings.xMin + step; x <= viewSettings.xMax; x += step) {
+                const y = parseExpression(expr, x);
+
+                if (!isNaN(prevY) && !isNaN(y) && prevY * y < 0) {
+                    let left = x - step, right = x;
+                    for (let i = 0; i < 50 && right - left > tolerance; i++) {
+                        const mid = (left + right) / 2;
+                        const midY = parseExpression(expr, mid);
+                        if (parseExpression(expr, left) * midY < 0) {
+                            right = mid;
+                        } else {
+                            left = mid;
+                        }
+                    }
+                    roots.push({ x: (left + right) / 2, y: 0 });
+                }
+
+                prevY = y;
+            }
+
+            showAnalysisResults('🎯 零点', roots.map((r, i) =>
+                ({ label: `x${i + 1}`, value: r.x.toFixed(6) })
+            ));
+
+            if (roots.length > 0) {
+                markPoints(roots, '#ff6b6b', '零点');
+            }
+        }
+
+        function findExtrema() {
+            if (functions.length === 0 || !functions[0].expression) {
+                alert('请先添加函数');
+                return;
+            }
+
+            const expr = functions[0].expression;
+            const extrema = [];
+            const step = (viewSettings.xMax - viewSettings.xMin) / 2000;
+
+            for (let x = viewSettings.xMin + step; x <= viewSettings.xMax - step; x += step) {
+                const y = parseExpression(expr, x);
+                const yPrev = parseExpression(expr, x - step);
+                const yNext = parseExpression(expr, x + step);
+
+                if (!isNaN(y) && !isNaN(yPrev) && !isNaN(yNext)) {
+                    const dPrev = (y - yPrev);
+                    const dNext = (yNext - y);
+
+                    if (dPrev > 0 && dNext < 0) {
+                        extrema.push({ x, y, type: '极大值' });
+                    } else if (dPrev < 0 && dNext > 0) {
+                        extrema.push({ x, y, type: '极小值' });
+                    }
+                }
+            }
+
+            showAnalysisResults('📍 极值点', extrema.map((e, i) =>
+                ({ label: e.type, value: `(${e.x.toFixed(4)}, ${e.y.toFixed(4)})` })
+            ));
+
+            if (extrema.length > 0) {
+                markPoints(extrema, '#4ecdc4', '极值');
+            }
+        }
+
+        function markPoints(points, color, label) {
+            points.forEach(point => {
+                const cx = toCanvasX(point.x);
+                const cy = toCanvasY(point.y);
+
+                // 外圈
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // 内圈
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 标签
+                ctx.fillStyle = '#fff';
+                ctx.font = '11px Consolas';
+                ctx.textAlign = 'left';
+                ctx.fillText(`(${point.x.toFixed(2)}, ${point.y.toFixed(2)})`, cx + 12, cy - 5);
+            });
+        }
+
+        function showAnalysisResults(title, items) {
+            const panel = document.getElementById('analysisPanel');
+            panel.classList.add('show');
+
+            if (items.length === 0) {
+                panel.innerHTML = `
+                    <div class="analysis-title">${title}</div>
+                    <div class="analysis-item">
+                        <span class="label">在当前范围内未找到</span>
+                    </div>
+                `;
+            } else {
+                panel.innerHTML = `
+                    <div class="analysis-title">${title} (${items.length}个)</div>
+                    ${items.map(item => `
+                        <div class="analysis-item">
+                            <span class="label">${item.label}</span>
+                            <span class="value">${item.value}</span>
+                        </div>
+                    `).join('')}
+                `;
+            }
+
+            setTimeout(() => {
+                panel.classList.remove('show');
+            }, 5000);
+        }
+
+        function showTable() {
+            if (functions.length === 0 || !functions[0].expression) {
+                alert('请先添加函数');
+                return;
+            }
+
+            const modal = document.getElementById('tableModal');
+            const content = document.getElementById('tableContent');
+
+            const step = (viewSettings.xMax - viewSettings.xMin) / 20;
+            let html = '<table style="width: 100%; border-collapse: collapse;">';
+            html += '<tr style="background: rgba(0,212,255,0.2);"><th style="padding: 10px; text-align: left;">x</th>';
+
+            functions.filter(f => f.visible && f.expression).forEach((f, i) => {
+                html += `<th style="padding: 10px; text-align: left; color: ${f.color};">f<sub>${i+1}</sub>(x)</th>`;
+            });
+            html += '</tr>';
+
+            for (let x = viewSettings.xMin; x <= viewSettings.xMax; x += step) {
+                html += `<tr style="border-bottom: 1px solid rgba(255,255,255,0.1);">`;
+                html += `<td style="padding: 8px; font-family: Consolas;">${x.toFixed(4)}</td>`;
+
+                functions.filter(f => f.visible && f.expression).forEach(f => {
+                    const y = parseExpression(f.expression, x);
+                    html += `<td style="padding: 8px; font-family: Consolas; color: ${f.color};">
+                        ${isNaN(y) ? '未定义' : y.toFixed(6)}
+                    </td>`;
+                });
+                html += '</tr>';
+            }
+
+            html += '</table>';
+            content.innerHTML = html;
+            modal.classList.add('show');
+        }
+
+        function closeTableModal() {
+            document.getElementById('tableModal').classList.remove('show');
+        }
+
+        function toggleAnimation() {
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+                document.getElementById('statusInfo').textContent = '动画已停止';
+            } else {
+                animateGraph();
+                document.getElementById('statusInfo').textContent = '动画播放中...';
+            }
+        }
+
+        function animateGraph() {
+            animationParam += 0.05;
+
+            // 修改第一个函数添加动画参数
+            if (functions.length > 0 && functions[0].expression) {
+                const originalExpr = functions[0].expression;
+                // 临时修改表达式用于动画
+                functions[0]._animExpr = originalExpr.replace(/\bx\b/g, `(x+${animationParam})`);
+            }
+
+            updateGraph();
+
+            // 恢复原始表达式
+            if (functions.length > 0) {
+                delete functions[0]._animExpr;
+            }
+
+            animationId = requestAnimationFrame(animateGraph);
+        }
+
+        function exportImage() {
+            const link = document.createElement('a');
+            link.download = `graph_${new Date().toISOString().slice(0,10)}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+
+        function showHelp() {
+            document.getElementById('helpModal').classList.add('show');
+        }
+
+        function closeHelp() {
+            document.getElementById('helpModal').classList.remove('show');
+        }
+
+        // ==================== 计算器 ====================
+        let calcExpression = '';
+
+        function calcInput(val) {
+            calcExpression += val;
+            document.getElementById('calcExpression').textContent = calcExpression;
+        }
+
+        function calcClear() {
+            calcExpression = '';
+            document.getElementById('calcExpression').textContent = '';
+            document.getElementById('calcResult').textContent = '0';
+        }
+
+        function calcBackspace() {
+            calcExpression = calcExpression.slice(0, -1);
+            document.getElementById('calcExpression').textContent = calcExpression;
+        }
+
+        function calcEquals() {
+            try {
+                const result = parseExpression(calcExpression, 0);
+                document.getElementById('calcResult').textContent =
+                    isNaN(result) ? 'Error' : result.toPrecision(10);
+            } catch (e) {
+                document.getElementById('calcResult').textContent = 'Error';
+            }
+        }
+
+        // ==================== 初始化 ====================
+        document.getElementById('gridBtn').classList.add('active');
+        init();
+    </script>
+</body>
+</html>
